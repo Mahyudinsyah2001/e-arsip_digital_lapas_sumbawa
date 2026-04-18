@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root { 
+      --primary: #0f172a; --accent: #2563eb; --bg: #f1f5f9; 
+      --white: #ffffff; --border: #e2e8f0; --text: #334155; --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background: var(--bg); margin: 0; display: flex; height: 100vh; overflow: hidden; color: var(--text); }
+    
+    .sidebar { 
+      width: 280px; background: var(--primary); color: white; display: flex; 
+      flex-direction: column; padding: 25px 0; transition: transform 0.3s ease;
+      z-index: 1001;
+    }
+    
+    .menu-toggle {
+      display: none; position: fixed; top: 15px; left: 15px; 
+      z-index: 1002; background: var(--primary); color: white;
+      border: none; padding: 10px; border-radius: 8px; cursor: pointer;
+    }
+
+    .brand { padding: 0 25px 40px; font-weight: 700; font-size: 22px; display: flex; align-items: center; gap: 12px; color: var(--white); }
+    .nav-item { padding: 14px 20px; cursor: pointer; color: #94a3b8; display: flex; align-items: center; gap: 15px; margin: 5px 15px; border-radius: 12px; font-weight: 500; transition: all 0.2s; }
+    .nav-item:hover { background: rgba(255,255,255,0.05); color: white; }
+    .nav-item.active { color: white; background: var(--accent); box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3); }
+    
+    .main-content { flex: 1; padding: 40px; overflow-y: auto; width: 100%; transition: padding 0.3s; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 15px; }
+    .page-title { margin: 0; font-size: 26px; font-weight: 700; color: var(--primary); }
+    
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 25px; margin-bottom: 30px; }
+    .stat-card { background: white; border-radius: 20px; padding: 30px; display: flex; align-items: center; gap: 20px; border: 1px solid var(--border); transition: 0.3s; }
+    .stat-icon { width: 60px; height: 60px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+
+    .toolbar { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; background: white; padding: 15px; border-radius: 15px; border: 1px solid var(--border); flex-wrap: wrap; }
+    .search-container { position: relative; flex: 1; min-width: 200px; }
+    .search-container i { position: absolute; left: 15px; top: 13px; color: #94a3b8; }
+    .search-input { width: 100%; padding: 12px 12px 12px 45px; border-radius: 10px; border: 1px solid var(--border); outline: none; font-size: 14px; }
+
+    .table-card { background: white; border-radius: 15px; border: 1px solid var(--border); overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; min-width: 900px; }
+    th { background: #f8fafc; padding: 18px; text-align: left; font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 18px; border-bottom: 1px solid var(--border); font-size: 14px; }
+
+    #login-page { position: fixed; inset: 0; background: #0f172a; display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 20px; }
+    .login-box { background: white; padding: 40px; border-radius: 30px; width: 100%; max-width: 450px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+    
+    .logo-container { display: flex; justify-content: center; align-items: center; margin-bottom: 25px; }
+    .logo-img { height: 90px; width: auto; object-fit: contain; }
+    
+    .login-title { 
+      margin: 0 0 30px 0; 
+      font-size: 19px; 
+      font-weight: 700; 
+      color: var(--primary);
+      white-space: nowrap; 
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); z-index: 1100; justify-content: center; align-items: center; backdrop-filter: blur(5px); padding: 20px; }
+    .modal-content { background: white; padding: 30px; border-radius: 25px; width: 100%; max-width: 550px; max-height: 90vh; overflow-y: auto; }
+
+    .btn { padding: 12px 24px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; transition: 0.2s; white-space: nowrap; }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-print { background: #059669; color: white; }
+    .action-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: white; cursor: pointer; color: #64748b; flex-shrink: 0; }
+
+    #loader { position: fixed; inset: 0; background: rgba(255,255,255,0.8); display: none; justify-content: center; align-items: center; z-index: 2000; }
+
+    @media (max-width: 850px) {
+      .sidebar { position: fixed; left: 0; transform: translateX(-100%); height: 100%; }
+      .sidebar.open { transform: translateX(0); }
+      .menu-toggle { display: block; }
+      .main-content { padding: 80px 20px 20px; }
+      .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; }
+      .overlay.show { display: block; }
+      .login-title { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="loader"><i class="fas fa-spinner fa-spin fa-3x" style="color:var(--accent)"></i></div>
+<div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+<button class="menu-toggle" onclick="toggleMenu()"><i class="fas fa-bars"></i></button>
+
+<div id="login-page">
+  <div class="login-box">
+    <div class="logo-container">
+      <img src="https://lh3.googleusercontent.com/d/14DISuOJ6Y8LOmX5IQpMUHv5PkzZAwM6C" class="logo-img" alt="Logo Terbaru">
+    </div>
+    
+    <h2 class="login-title">E-Arsip Lapas Sumbawa Besar</h2>
+    
+    <div class="search-container" style="margin-bottom:15px">
+      <i class="fas fa-user"></i>
+      <input type="text" id="u" class="search-input" placeholder="Username">
+    </div>
+    <div class="search-container" style="margin-bottom:30px">
+      <i class="fas fa-key"></i>
+      <input type="password" id="p" class="search-input" placeholder="Password">
+    </div>
+    <button onclick="login()" class="btn btn-primary" style="width:100%; justify-content:center">MASUK</button>
+  </div>
+</div>
+
+<div id="app" style="display:none; width:100%">
+  <div class="sidebar" id="sidebar">
+    <div style="display: flex; justify-content: center; padding: 20px;">
+      <img src="https://lh3.googleusercontent.com/d/14DISuOJ6Y8LOmX5IQpMUHv5PkzZAwM6C" style="height: 70px; width: auto;" alt="Logo Sidebar">
+    </div>
+    <div class="brand" style="padding-bottom: 20px; justify-content: center; font-size: 18px;"><i class="fas fa-folder-tree"></i> E-ARSIP</div>
+    <div id="nav-dash" class="nav-item active" onclick="showTab('dashboard', this)"><i class="fas fa-chart-line"></i> Dashboard</div>
+    <div id="nav-masuk" class="nav-item" onclick="showTab('SURAT_MASUK', this)"><i class="fas fa-inbox"></i> Surat Masuk</div>
+    <div id="nav-keluar" class="nav-item" onclick="showTab('SURAT_KELUAR', this)"><i class="fas fa-paper-plane"></i> Surat Keluar</div>
+    <div class="nav-item" onclick="logout()" style="margin-top:auto; color:#fca5a5"><i class="fas fa-sign-out-alt"></i> Keluar</div>
+  </div>
+
+  <div class="main-content">
+    <div class="page-header">
+      <h1 id="page-title" class="page-title">Dashboard</h1>
+      <div id="current-user" style="font-size:14px; font-weight:600; color:#64748b">
+        <i class="fas fa-circle-user" style="color: var(--accent); margin-right: 5px;"></i> Halo, <span id="user-display">Admin</span>
+      </div>
+    </div>
+
+    <div id="view-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#dcfce7; color:#16a34a"><i class="fas fa-envelope-circle-check"></i></div>
+          <div><h4>Surat Masuk</h4><h2 id="st-m">0</h2></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#fee2e2; color:#dc2626"><i class="fas fa-envelope-open-text"></i></div>
+          <div><h4>Surat Keluar</h4><h2 id="st-k">0</h2></div>
+        </div>
+      </div>
+      <div style="background: white; padding: 25px; border-radius: 20px; border: 1px solid var(--border);">
+         <h4 style="margin: 0 0 10px 0;">Selamat Datang, <span id="welcome-user">Admin</span>!</h4>
+         <h5 style="margin: 0 0 10px 0; color: var(--accent);">Sistem Digital Arsip Lapas Kelas II A Sumbawa Besar</h5>
+         <p style="font-size: 14px; color: #64748b; line-height: 1.6;">Kelola arsip surat dengan cepat dan akurat. Gunakan menu navigasi untuk mengakses data surat masuk dan keluar.</p>
+      </div>
+    </div>
+
+    <div id="view-data" style="display:none">
+      <div class="toolbar">
+        <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Tambah Data</button>
+        <button class="btn btn-print" onclick="openRekapanModal()"><i class="fas fa-print"></i> Cetak Rekapan</button>
+        
+        <div class="search-container">
+          <i class="fas fa-search"></i>
+          <input type="text" id="searchQ" class="search-input" placeholder="Cari data..." onkeyup="doSearch()">
+        </div>
+        <button class="action-btn" onclick="initData()" title="Refresh"><i class="fas fa-rotate"></i></button>
+      </div>
+      <div class="table-card">
+        <div id="table-box"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="dataModal" class="modal">
+  <div class="modal-content">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:25px">
+      <h3 id="modalTitle" style="margin:0">Form Arsip</h3>
+      <i class="fas fa-times" onclick="closeModal()" style="cursor:pointer; color:#94a3b8"></i>
+    </div>
+    <input type="hidden" id="editId">
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:15px">
+      <div id="nomor_surat_box" style="grid-column: 1 / -1">
+        <label style="font-size:12px; font-weight:700">NOMOR SURAT (OTOMATIS)</label>
+        <input type="text" id="f_nomor" class="search-input" style="padding-left:15px; background: #f8fafc;" readonly>
+      </div>
+      <div>
+        <label style="font-size:12px; font-weight:700">TANGGAL</label>
+        <input type="date" id="f_tanggal" class="search-input" style="padding-left:15px" onchange="currentSheet === 'SURAT_KELUAR' ? fetchAutoNumber() : null">
+      </div>
+      <div>
+        <label style="font-size:12px; font-weight:700">NOMOR NASKAH</label>
+        <input type="text" id="f_nomorNaskah" class="search-input" style="padding-left:15px">
+      </div>
+    </div>
+    <div style="margin-top:15px"><label style="font-size:12px; font-weight:700">PENGIRIM/PENERIMA</label><input type="text" id="f_alamat" class="search-input" style="padding-left:15px"></div>
+    <div style="margin-top:15px"><label style="font-size:12px; font-weight:700">PERIHAL</label><input type="text" id="f_perihal" class="search-input" style="padding-left:15px"></div>
+    <div id="paket_box" style="margin-top:15px; display:none"><label style="font-size:12px; font-weight:700">PAKET</label><input type="text" id="f_paket" class="search-input" style="padding-left:15px"></div>
+    <div style="margin-top:15px; padding:15px; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1">
+      <label style="font-size:12px; font-weight:700; display:block; margin-bottom:5px">UPLOAD FILE (PDF/JPG)</label>
+      <input type="file" id="f_file">
+    </div>
+    <button class="btn btn-primary" id="btnSimpan" onclick="simpanKeServer()" style="width:100%; justify-content:center; margin-top:25px">SIMPAN</button>
+  </div>
+</div>
+
+<div id="rekapanModal" class="modal">
+  <div class="modal-content" style="max-width: 400px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px">
+      <h3 style="margin:0">Cetak Rekapan Surat Bulanan</h3>
+      <i class="fas fa-times" onclick="document.getElementById('rekapanModal').style.display='none'" style="cursor:pointer; color:#94a3b8"></i>
+    </div>
+    <div style="margin-bottom:15px">
+      <label style="font-size:12px; font-weight:700">PILIH BULAN</label>
+      <select id="r_bulan" class="search-input" style="padding-left:15px">
+        <option value="01">Januari</option><option value="02">Februari</option>
+        <option value="03">Maret</option><option value="04">April</option>
+        <option value="05">Mei</option><option value="06">Juni</option>
+        <option value="07">Juli</option><option value="08">Agustus</option>
+        <option value="09">September</option><option value="10">Oktober</option>
+        <option value="11">November</option><option value="12">Desember</option>
+      </select>
+    </div>
+    <div style="margin-bottom:20px">
+      <label style="font-size:12px; font-weight:700">TAHUN</label>
+      <input type="number" id="r_tahun" class="search-input" style="padding-left:15px" value="2026">
+    </div>
+    <button class="btn btn-print" onclick="prosesRekapan()" style="width:100%; justify-content:center">CETAK SEKARANG</button>
+  </div>
+</div>
+
+<script>
+  let currentSheet = "";
+  let masterData = [];
+
+  function speakWelcome(name) {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const msg = new SpeechSynthesisUtterance();
+      msg.text = "Selamat datang " + name + ", di sistem arsip digital lapas kelas dua a sumbawa besar.";
+      msg.lang = 'id-ID';
+      msg.rate = 1.0;
+      window.speechSynthesis.speak(msg);
+    }
+  }
+
+  function loading(show) { document.getElementById('loader').style.display = show ? 'flex' : 'none'; }
+
+  function toggleMenu() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('overlay').classList.toggle('show');
+  }
+
+  function login() {
+    const u = document.getElementById('u').value;
+    const p = document.getElementById('p').value;
+    if(!u || !p) return alert("Isi data login!");
+    
+    loading(true);
+    google.script.run
+      .withSuccessHandler(res => {
+        if(res.success) {
+          document.getElementById('login-page').style.display = 'none';
+          document.getElementById('app').style.display = 'flex';
+          document.getElementById('user-display').innerText = res.user;
+          document.getElementById('welcome-user').innerText = res.user;
+          loading(false);
+          speakWelcome(res.user);
+          initData();
+        } else { 
+          loading(false);
+          alert(res.msg); 
+        }
+      })
+      .withFailureHandler(err => {
+        loading(false);
+        alert("Gagal terhubung ke server.");
+      })
+      .checkLogin(u, p);
+  }
+
+  function logout() {
+    if(confirm("Keluar dari sistem?")) {
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('login-page').style.display = 'flex';
+      document.getElementById('u').value = ""; document.getElementById('p').value = "";
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  function initData() {
+    google.script.run.withSuccessHandler(res => {
+      document.getElementById('st-m').innerText = res.masuk;
+      document.getElementById('st-k').innerText = res.keluar;
+      if(currentSheet) loadTable();
+    }).getStatistik();
+  }
+
+  function showTab(sheet, el) {
+    if(window.innerWidth <= 850) toggleMenu();
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('page-title').innerText = el.innerText;
+    
+    if(sheet === 'dashboard') {
+      document.getElementById('view-dashboard').style.display = 'block';
+      document.getElementById('view-data').style.display = 'none';
+      currentSheet = "";
+    } else {
+      document.getElementById('view-dashboard').style.display = 'none';
+      document.getElementById('view-data').style.display = 'block';
+      currentSheet = sheet;
+      loadTable();
+    }
+  }
+
+  function loadTable() {
+    document.getElementById('table-box').innerHTML = "<div style='padding:40px; text-align:center; color:#94a3b8'><i class='fas fa-circle-notch fa-spin fa-2x'></i><br><small>Memuat data...</small></div>";
+    google.script.run.withSuccessHandler(data => {
+      masterData = data;
+      renderTable(data);
+    }).getData(currentSheet);
+  }
+
+  function renderTable(data) {
+    if(!data || data.length <= 1) { 
+      document.getElementById('table-box').innerHTML = "<p style='padding:20px'>Tidak ada data.</p>"; 
+      return; 
+    }
+    
+    let html = "<table><thead><tr>";
+    let colNomor = (currentSheet === 'SURAT_MASUK') ? '' : '<th>NOMOR SURAT</th>';
+    html += `<th>NO</th>${colNomor}<th>PENGIRIM/PENERIMA</th><th>TANGGAL</th><th>NOMOR NASKAH</th><th>PERIHAL</th>`;
+    if(currentSheet === 'SURAT_MASUK') html += `<th>PAKET</th>`;
+    html += `<th>LINK FILE</th><th>AKSI</th></tr></thead><tbody id='tableBody'>`;
+    
+    const tableRows = data.slice(1).map((row, index) => {
+      let fileLink = row[row.length-1];
+      let rowNomor = (currentSheet === 'SURAT_MASUK') ? '' : `<td>${row[5]}</td>`;
+      let paketCell = currentSheet === 'SURAT_MASUK' ? `<td>${row[8]}</td>` : '';
+      
+      return `<tr>
+        <td>${index + 1}</td>
+        ${rowNomor}
+        <td>${row[3]}</td>
+        <td>${row[4]}</td>
+        <td>${row[2]}</td>
+        <td>${row[6]}</td>
+        ${paketCell}
+        <td><a href="${fileLink}" target="_blank" style="color:var(--accent); font-weight:600; text-decoration:none;"><i class="fas fa-file-pdf"></i> Lihat File</a></td>
+        <td>
+          <div style="display:flex; gap:8px">
+            <button class="action-btn" onclick="openEdit('${row[0]}')" title="Edit"><i class="fas fa-edit"></i></button>
+            <button class="action-btn" onclick="hapus('${row[0]}')" style="color:var(--danger)" title="Hapus"><i class="fas fa-trash"></i></button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('table-box').innerHTML = html + tableRows + "</tbody></table>";
+  }
+
+  function doSearch() {
+    let q = document.getElementById('searchQ').value.toLowerCase();
+    const rows = document.querySelectorAll('#tableBody tr');
+    requestAnimationFrame(() => {
+      rows.forEach(tr => {
+        tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none';
+      });
+    });
+  }
+
+  async function simpanKeServer() {
+    const id = document.getElementById('editId').value;
+    const fileEl = document.getElementById('f_file');
+    const data = {
+      nomorNaskah: document.getElementById('f_nomorNaskah').value,
+      alamat: document.getElementById('f_alamat').value,
+      tanggal: document.getElementById('f_tanggal').value,
+      nomor: document.getElementById('f_nomor').value,
+      perihal: document.getElementById('f_perihal').value,
+      paket: document.getElementById('f_paket').value,
+      linkFile: ""
+    };
+
+    if(!data.nomorNaskah || !data.alamat || !data.tanggal) return alert("Mohon lengkapi data wajib!");
+
+    loading(true);
+    try {
+      if(fileEl.files.length > 0) {
+        const file = fileEl.files[0];
+        const base64 = await new Promise((resolve) => {
+          const rd = new FileReader();
+          rd.onload = e => resolve(e.target.result);
+          rd.readAsDataURL(file);
+        });
+        data.linkFile = await new Promise(resolve => google.script.run.withSuccessHandler(resolve).uploadKeDrive(base64, file.name, currentSheet));
+      }
+
+      const func = id ? 'updateData' : 'simpanData';
+      google.script.run.withSuccessHandler(res => {
+        loading(false);
+        if(res.startsWith("ERROR")) {
+          alert(res);
+        } else {
+          closeModal();
+          alert(res);
+          initData();
+        }
+      })[func](currentSheet, id || data, data);
+    } catch(err) {
+      loading(false);
+      alert("Terjadi Kesalahan: " + err.toString());
+    }
+  }
+
+  // FUNGSI UNTUK MENGAMBIL NOMOR OTOMATIS DARI SERVER
+  function fetchAutoNumber() {
+    if(currentSheet === 'SURAT_KELUAR') {
+      document.getElementById('f_nomor').value = "Memuat...";
+      google.script.run.withSuccessHandler(nextNomor => {
+        document.getElementById('f_nomor').value = nextNomor;
+      }).getNextNomorSurat(currentSheet);
+    } else {
+      document.getElementById('f_nomor').value = "-";
+    }
+  }
+
+  function openModal() {
+    document.getElementById('modalTitle').innerText = "Tambah Arsip " + currentSheet.replace('_',' ');
+    document.getElementById('editId').value = "";
+    document.getElementById('paket_box').style.display = currentSheet === 'SURAT_MASUK' ? 'block' : 'none';
+    document.getElementById('nomor_surat_box').style.display = currentSheet === 'SURAT_MASUK' ? 'none' : 'block';
+    
+    document.querySelectorAll('.modal-content input:not([type=file])').forEach(i => i.value = "");
+    document.getElementById('f_tanggal').value = new Date().toISOString().split('T')[0];
+    
+    // Panggil pengambilan nomor otomatis
+    fetchAutoNumber();
+    
+    document.getElementById('dataModal').style.display = 'flex';
+  }
+
+  function openEdit(id) {
+    const r = masterData.find(x => x[0] == id);
+    if(!r) return;
+    document.getElementById('modalTitle').innerText = "Edit Arsip";
+    document.getElementById('editId').value = id;
+    document.getElementById('f_nomorNaskah').value = r[2];
+    document.getElementById('f_alamat').value = r[3];
+    document.getElementById('f_tanggal').value = r[4];
+    document.getElementById('f_nomor').value = r[5];
+    document.getElementById('f_perihal').value = r[6];
+    
+    document.getElementById('nomor_surat_box').style.display = currentSheet === 'SURAT_MASUK' ? 'none' : 'block';
+
+    if(currentSheet === 'SURAT_MASUK') {
+      document.getElementById('paket_box').style.display = 'block';
+      document.getElementById('f_paket').value = r[8];
+    } else {
+      document.getElementById('paket_box').style.display = 'none';
+    }
+    document.getElementById('dataModal').style.display = 'flex';
+  }
+
+  function hapus(id) {
+    if(confirm("Hapus data ini secara permanen?")) {
+      loading(true);
+      google.script.run.withSuccessHandler(res => { 
+        loading(false); alert(res); initData(); 
+      }).hapusData(currentSheet, id);
+    }
+  }
+
+  function closeModal() { document.getElementById('dataModal').style.display = 'none'; }
+
+  function openRekapanModal() {
+    document.getElementById('r_tahun').value = new Date().getFullYear();
+    document.getElementById('rekapanModal').style.display = 'flex';
+  }
+
+  function prosesRekapan() {
+    const bulan = document.getElementById('r_bulan').value;
+    const tahun = document.getElementById('r_tahun').value;
+    const bulanText = document.getElementById('r_bulan').options[document.getElementById('r_bulan').selectedIndex].text;
+    
+    loading(true);
+    google.script.run.withSuccessHandler(res => {
+      loading(false);
+      if(!res.values || res.values.length === 0) return alert("Tidak ada data untuk periode tersebut.");
+      
+      const printWindow = window.open('', '_blank');
+      let tableContent = "";
+      let isMasuk = currentSheet === 'SURAT_MASUK';
+      
+      res.values.forEach((row, index) => {
+        let colSuratHtml = isMasuk ? '' : `<td>${row[5]}</td>`;
+        tableContent += `
+          <tr>
+            <td style="text-align:center">${index + 1}</td>
+            ${colSuratHtml}
+            <td>${row[3]}</td>
+            <td style="text-align:center">${row[4]}</td>
+            <td>${row[2]}</td>
+            <td>${row[6]}</td>
+          </tr>
+        `;
+      });
+
+      let headerNomor = isMasuk ? '' : '<th>NOMOR SURAT</th>';
+
+      printWindow.document.write(`
+        <html>
+        <head>
+          <title>Cetak Rekapan</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 20px; }
+            .header { text-align: center; border-bottom: 2px solid black; padding-bottom: 10px; margin-bottom: 20px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+            th, td { border: 1px solid black; padding: 8px; font-size: 12px; }
+            th { background-color: #f2f2f2; }
+            .footer { margin-top: 30px; float: right; text-align: center; width: 250px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h2 style="margin:0">KEMENTERIAN HUKUM DAN HAM RI</h2>
+            <h3 style="margin:0">LAPAS KELAS IIA SUMBAWA BESAR</h3>
+            <p style="margin:5px 0">REKAPAN ${currentSheet.replace('_', ' ')} - ${bulanText.toUpperCase()} ${tahun}</p>
+          </div>
+          <table>
+            <thead>
+              <tr><th>NO</th>${headerNomor}<th>ALAMAT</th><th>TANGGAL</th><th>NOMOR NASKAH</th><th>PERIHAL</th></tr>
+            </thead>
+            <tbody>${tableContent}</tbody>
+          </table>
+          <div class="footer">
+            <p>Sumbawa Besar, ${new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})}</p>
+            <p>Mengetahui,</p><br><br><br>
+            <p><strong>( ................................. )</strong></p>
+            <p>NIP. .............................</p>
+          </div>
+        </body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.print();
+      document.getElementById('rekapanModal').style.display = 'none';
+    }).getRekapanBulanan(currentSheet, bulan, tahun);
+  }
+</script>
+</body>
+</html>
